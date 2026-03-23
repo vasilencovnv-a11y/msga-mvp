@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2563EB">
+  <title>MSGA: Интерактив — Прототип</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F8FAFC; overflow-x: hidden; }
+    #root { max-width: 430px; margin: 0 auto; min-height: 100vh; }
+  </style>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.2/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ============================================================
+// MSGA: Интерактив — Интерактивный прототип (все 7 экранов)
+// ============================================================
+
+// --- Mock Data ---
+const MOCK_QUESTIONS = [
+  // Базовые техники распространения
+  { id: 1, text: "Как правильно начать разговор с прохожим, чтобы не вызвать отторжение?", author: "Ананда дас", votes: 53, myVote: false, reports: 0, reformulations: 3, status: "active", createdAt: "1ч назад", aging: 1.0 },
+  { id: 2, text: "Что делать, если человек говорит «мне не интересно» в первые 3 секунды?", author: "Радха деви даси", votes: 41, myVote: true, reports: 0, reformulations: 2, status: "active", createdAt: "3ч назад", aging: 1.0 },
+  { id: 3, text: "Как кратко и ёмко объяснить ценность книги за 30 секунд?", author: "Гопал дас", votes: 38, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "5ч назад", aging: 1.0 },
+  // Работа с возражениями
+  { id: 4, text: "Как отвечать на «У меня нет денег»?", author: "Кришна Прия деви даси", votes: 35, myVote: false, reports: 0, reformulations: 2, status: "active", createdAt: "8ч назад", aging: 1.0 },
+  { id: 5, text: "Что говорить, когда человек говорит «Я православный, мне это не нужно»?", author: "Вишну дас", votes: 32, myVote: false, reports: 0, reformulations: 3, status: "active", createdAt: "12ч назад", aging: 1.0 },
+  { id: 6, text: "Как реагировать на агрессию или грубость от прохожих?", author: "Лакшми деви даси", votes: 29, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "1д назад", aging: 0.85 },
+  { id: 7, text: "Как работать с возражением «Это секта»?", author: "Нитай дас", votes: 27, myVote: false, reports: 0, reformulations: 2, status: "active", createdAt: "1д назад", aging: 0.85 },
+  // Внутренний настрой и мотивация
+  { id: 8, text: "Как сохранять энтузиазм после нескольких часов отказов?", author: "Гауранга дас", votes: 25, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "1д назад", aging: 0.85 },
+  { id: 9, text: "Что делать, если чувствуешь выгорание от распространения?", author: "Туласи деви даси", votes: 22, myVote: false, reports: 0, reformulations: 0, status: "active", createdAt: "2д назад", aging: 0.7 },
+  { id: 10, text: "Как правильно настроиться перед выходом на санкиртану?", author: "Мадхава дас", votes: 20, myVote: false, reports: 0, reformulations: 2, status: "active", createdAt: "2д назад", aging: 0.7 },
+  { id: 11, text: "Как не привязываться к результату и при этом распространять эффективно?", author: "Сита деви даси", votes: 18, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "2д назад", aging: 0.7 },
+  // Продвинутые техники
+  { id: 12, text: "Как подбирать конкретную книгу под конкретного человека за несколько секунд?", author: "Джаганнатха дас", votes: 16, myVote: false, reports: 0, reformulations: 0, status: "active", createdAt: "3д назад", aging: 0.5 },
+  { id: 13, text: "Стоит ли распространять наборы книг или лучше по одной?", author: "Парвати деви даси", votes: 14, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "3д назад", aging: 0.5 },
+  { id: 14, text: "Как работать в паре — какое распределение ролей наиболее эффективно?", author: "Рамачандра дас", votes: 13, myVote: false, reports: 0, reformulations: 0, status: "active", createdAt: "3д назад", aging: 0.5 },
+  { id: 15, text: "Какие локации дают лучший результат: ТЦ, метро, парки, рынки?", author: "Говинда дас", votes: 11, myVote: false, reports: 0, reformulations: 2, status: "active", createdAt: "4д назад", aging: 0.5 },
+  // Философские и этические вопросы
+  { id: 16, text: "Как объяснить человеку разницу между пожертвованием и покупкой книги?", author: "Ямуна деви даси", votes: 10, myVote: false, reports: 0, reformulations: 0, status: "active", createdAt: "4д назад", aging: 0.5 },
+  { id: 17, text: "Что важнее — количество распространённых книг или качество контакта с человеком?", author: "Нарасимха дас", votes: 9, myVote: false, reports: 0, reformulations: 3, status: "active", createdAt: "5д назад", aging: 0.35 },
+  { id: 18, text: "Как распространять книги, не создавая негативного образа вайшнавов?", author: "Радхика деви даси", votes: 8, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "5д назад", aging: 0.35 },
+  // Организационные вопросы
+  { id: 19, text: "Как организовать регулярную санкиртану в маленькой ятре?", author: "Бхакта Алексей", votes: 7, myVote: false, reports: 0, reformulations: 0, status: "active", createdAt: "6д назад", aging: 0.35 },
+  { id: 20, text: "Как обучать новичков, которые боятся подходить к людям?", author: "Враджа деви даси", votes: 6, myVote: false, reports: 0, reformulations: 1, status: "active", createdAt: "6д назад", aging: 0.35 },
+];
+
+const MOCK_REFORMULATIONS = [
+  { id: 101, parentId: 1, text: "Какие первые фразы лучше всего работают при обращении к прохожему?", author: "Мадхава дас", votes: 15, myVote: false },
+  { id: 102, parentId: 1, text: "Как установить контакт с человеком на улице за первые 5 секунд?", author: "Туласи деви даси", votes: 11, myVote: false },
+  { id: 103, parentId: 1, text: "Есть ли универсальное приветствие, которое располагает к общению?", author: "Бхакта Алексей", votes: 7, myVote: true },
+];
+
+const MOCK_KNOWLEDGE = [
+  { id: 1, question: "Как начать разговор с прохожим на санкиртане?", answer: "Главное — улыбка и искренний интерес к человеку. Начните с комплимента или актуального вопроса, а не сразу с книги. Дайте человеку почувствовать, что вы хотите поделиться чем-то ценным.", videoUrl: "https://youtube.com/watch?v=example1", platform: "youtube", timecodeStart: "12:30", timecodeEnd: "18:45", streamTitle: "Эфир №42 от 10.03.2026" },
+  { id: 2, question: "Как работать с отказами и сохранять мотивацию?", answer: "Отказ — это не про вас, а про состояние человека в данный момент. Важно помнить о миссии и не принимать отказы лично. Джапа перед выходом помогает сохранять правильный настрой.", videoUrl: "https://youtube.com/watch?v=example2", platform: "youtube", timecodeStart: "25:10", timecodeEnd: "31:00", streamTitle: "Эфир №40 от 24.02.2026" },
+  { id: 3, question: "Методы распространения книг в разных локациях", answer: "Подход зависит от места: в метро люди спешат — нужна короткая подача, в парках больше времени для беседы, в ТЦ люди более расслаблены и открыты.", videoUrl: "https://vk.com/video-example", platform: "vk", timecodeStart: "08:15", timecodeEnd: "14:30", streamTitle: "Эфир №38 от 10.02.2026" },
+  { id: 4, question: "Как объяснить ценность книги Шрилы Прабхупады?", answer: "Говорите о практической пользе: мудрость, которая помогает в жизни, ответы на главные вопросы. Не нужно сразу углубляться в философию — покажите, как книга меняет жизнь.", videoUrl: "https://youtube.com/watch?v=example4", platform: "youtube", timecodeStart: "05:20", timecodeEnd: "12:10", streamTitle: "Эфир №36 от 27.01.2026" },
+  { id: 5, question: "Как не привязываться к результату на санкиртане?", answer: "Шрила Прабхупада говорил, что наше дело — стараться, а результат зависит от Кришны. Если мы искренне стараемся, даже один контакт может изменить чью-то жизнь.", videoUrl: "https://youtube.com/watch?v=example5", platform: "youtube", timecodeStart: "33:00", timecodeEnd: "40:15", streamTitle: "Эфир №35 от 20.01.2026" },
+];
+
+const MOCK_STREAMS = [
+  { id: 1, number: 45, title: "Эфир №45", date: "29.03.2026", status: "upcoming", questionsCount: 20, topQuestion: "Как правильно начать разговор с прохожим, чтобы не вызвать отторжение?" },
+  { id: 2, number: 44, title: "Эфир №44", date: "22.03.2026", status: "completed", questionsCount: 28, answeredCount: 18 },
+  { id: 3, number: 43, title: "Эфир №43", date: "15.03.2026", status: "completed", questionsCount: 24, answeredCount: 15 },
+];
+
+const MOCK_ADMIN_LOGS = [
+  { id: 1, admin: "Админ", action: "Удалил вопрос", target: "Нерелевантный вопрос #34", time: "Сегодня, 14:30" },
+  { id: 2, admin: "Админ", action: "Создал эфир", target: "Эфир №45 — Санкиртана", time: "Сегодня, 10:00" },
+  { id: 3, admin: "Модератор", action: "Добавил в базу знаний", target: "Ответ о работе с возражениями", time: "Вчера, 18:45" },
+  { id: 4, admin: "Админ", action: "Пометил отвеченным", target: "Вопрос #8 — Настрой перед выходом", time: "Вчера, 16:20" },
+  { id: 5, admin: "Модератор", action: "Перенёс на следующий эфир", target: "5 неотвеченных вопросов", time: "22.03.2026, 21:00" },
+];
+
+// --- Icons (inline SVG) ---
+const Icons = {
+  Home: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+  Search: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  User: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+  Settings: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>,
+  ThumbsUp: ({ filled }) => <svg width="20" height="20" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/></svg>,
+  ChevronLeft: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>,
+  ChevronRight: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>,
+  Plus: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  Send: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+  Flag: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>,
+  Play: () => <svg width="20" height="20" fill="currentColor" stroke="none" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+  Telegram: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>,
+  MessageCircle: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>,
+  Download: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  Shield: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+  Edit: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+  Trash: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>,
+  Clock: () => <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+  Sparkles: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z"/></svg>,
+  BarChart: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>,
+  Check: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>,
+  X: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+};
+
+// --- Styles ---
+const theme = {
+  primary: "#2563EB",
+  primaryLight: "#DBEAFE",
+  primaryDark: "#1D4ED8",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  bg: "#F8FAFC",
+  card: "#FFFFFF",
+  border: "#E2E8F0",
+  text: "#0F172A",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8",
+  shadow: "0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06)",
+  shadowLg: "0 4px 12px rgba(0,0,0,0.1)",
+  radius: "12px",
+  radiusSm: "8px",
+  telegram: "#229ED9",
+};
+
+const baseStyles = {
+  app: { maxWidth: 430, margin: "0 auto", minHeight: "100vh", background: theme.bg, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", color: theme.text, position: "relative", overflow: "hidden" },
+  screen: { minHeight: "100vh", paddingBottom: 80, background: theme.bg },
+  header: { position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.92)", backdropFilter: "blur(12px)", borderBottom: `1px solid ${theme.border}`, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" },
+  headerTitle: { fontSize: 18, fontWeight: 700, color: theme.text, margin: 0 },
+  headerSub: { fontSize: 13, color: theme.textSecondary, margin: 0 },
+  bottomNav: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 430, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderTop: `1px solid ${theme.border}`, display: "flex", justifyContent: "space-around", padding: "8px 0 12px", zIndex: 100 },
+  navItem: (active) => ({ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, border: "none", background: "none", padding: "4px 12px", cursor: "pointer", color: active ? theme.primary : theme.textMuted, fontSize: 11, fontWeight: active ? 600 : 400, transition: "all 0.2s" }),
+  card: { background: theme.card, borderRadius: theme.radius, border: `1px solid ${theme.border}`, padding: 16, marginBottom: 12, boxShadow: theme.shadow },
+  btn: (variant = "primary") => ({
+    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, border: "none", borderRadius: theme.radiusSm, padding: "10px 20px", fontSize: 15, fontWeight: 600, cursor: "pointer", transition: "all 0.2s",
+    ...(variant === "primary" ? { background: theme.primary, color: "#fff" } : {}),
+    ...(variant === "secondary" ? { background: theme.primaryLight, color: theme.primary } : {}),
+    ...(variant === "outline" ? { background: "transparent", color: theme.primary, border: `1.5px solid ${theme.primary}` } : {}),
+    ...(variant === "ghost" ? { background: "transparent", color: theme.textSecondary, padding: "8px 12px" } : {}),
+    ...(variant === "danger" ? { background: "#FEE2E2", color: theme.danger } : {}),
+    ...(variant === "telegram" ? { background: theme.telegram, color: "#fff", borderRadius: 24, padding: "14px 28px", fontSize: 16 } : {}),
+    ...(variant === "success" ? { background: "#D1FAE5", color: "#065F46" } : {}),
+  }),
+  input: { width: "100%", padding: "12px 16px", borderRadius: theme.radiusSm, border: `1.5px solid ${theme.border}`, fontSize: 15, outline: "none", transition: "border-color 0.2s", background: "#fff", boxSizing: "border-box", fontFamily: "inherit", color: theme.text },
+  badge: (color = theme.primary) => ({ display: "inline-flex", alignItems: "center", gap: 4, background: color + "15", color: color, fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }),
+  tag: { display: "inline-block", padding: "4px 10px", borderRadius: 20, fontSize: 12, fontWeight: 500, background: theme.primaryLight, color: theme.primary },
+  skeleton: { background: "linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.5s infinite", borderRadius: theme.radiusSm },
+  fab: { position: "fixed", bottom: 90, right: 20, width: 56, height: 56, borderRadius: 28, background: theme.primary, color: "#fff", border: "none", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(37,99,235,0.4)", cursor: "pointer", zIndex: 90, transition: "transform 0.2s" },
+};
+
+// --- Animation keyframes (injected once) ---
+const StyleSheet = () => (
+  <style>{`
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+    .fade-in { animation: fadeIn 0.3s ease-out; }
+    .slide-up { animation: slideUp 0.3s ease-out; }
+    .vote-pulse { animation: pulse 0.3s ease-out; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    input:focus, textarea:focus { border-color: ${theme.primary} !important; box-shadow: 0 0 0 3px ${theme.primary}20 !important; }
+    button:active { transform: scale(0.97); }
+    ::-webkit-scrollbar { width: 0; }
+  `}</style>
+);
+
+// --- Components ---
+
+// Bottom Navigation
+const BottomNav = ({ current, onNavigate, isAdmin }) => (
+  <div style={baseStyles.bottomNav}>
+    {[
+      { id: "home", label: "Вопросы", icon: Icons.Home },
+      { id: "knowledge", label: "База знаний", icon: Icons.Search },
+      { id: "profile", label: "Профиль", icon: Icons.User },
+      ...(isAdmin ? [{ id: "admin", label: "Админ", icon: Icons.Shield }] : []),
+    ].map(({ id, label, icon: Icon }) => (
+      <button key={id} style={baseStyles.navItem(current === id)} onClick={() => onNavigate(id)}>
+        <Icon />
+        <span>{label}</span>
+      </button>
+    ))}
+  </div>
+);
+
+// Question Card
+const QuestionCard = ({ q, onVote, onTap }) => {
+  const [animating, setAnimating] = useState(false);
+  const handleVote = (e) => {
+    e.stopPropagation();
+    setAnimating(true);
+    onVote(q.id);
+    setTimeout(() => setAnimating(false), 300);
+  };
+  return (
+    <div style={{ ...baseStyles.card, cursor: "pointer" }} className="fade-in" onClick={() => onTap(q.id)}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.45, marginBottom: 8 }}>{q.text}</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13, color: theme.textSecondary }}>{q.author}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: theme.textMuted }}>
+              <Icons.Clock /> {q.createdAt}
+            </span>
+            {q.reformulations > 0 && (
+              <span style={baseStyles.badge(theme.primary)}>
+                <Icons.MessageCircle /> {q.reformulations}
+              </span>
+            )}
+            {q.aging < 1 && (
+              <span style={baseStyles.badge(theme.warning)}>
+                перенесён
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={handleVote}
+          className={animating ? "vote-pulse" : ""}
+          style={{
+            display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+            border: `1.5px solid ${q.myVote ? theme.primary : theme.border}`,
+            borderRadius: 10, padding: "8px 12px", background: q.myVote ? theme.primaryLight : "#fff",
+            cursor: "pointer", minWidth: 52, color: q.myVote ? theme.primary : theme.textSecondary,
+            transition: "all 0.2s",
+          }}
+        >
+          <Icons.ThumbsUp filled={q.myVote} />
+          <span style={{ fontSize: 14, fontWeight: 700 }}>{q.votes}</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Skeleton Loader
+const SkeletonCard = () => (
+  <div style={baseStyles.card}>
+    <div style={{ ...baseStyles.skeleton, height: 16, width: "90%", marginBottom: 8 }} />
+    <div style={{ ...baseStyles.skeleton, height: 16, width: "70%", marginBottom: 12 }} />
+    <div style={{ display: "flex", gap: 12 }}>
+      <div style={{ ...baseStyles.skeleton, height: 12, width: 80 }} />
+      <div style={{ ...baseStyles.skeleton, height: 12, width: 60 }} />
+    </div>
+  </div>
+);
+
+// Video Card (Knowledge Base)
+const VideoCard = ({ item, onTap }) => (
+  <div style={{ ...baseStyles.card, cursor: "pointer" }} onClick={() => onTap?.(item)} className="fade-in">
+    <div style={{ background: "#1E293B", borderRadius: 8, height: 160, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12, position: "relative" }}>
+      <div style={{ width: 48, height: 48, borderRadius: 24, background: "rgba(255,255,255,0.9)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Icons.Play />
+      </div>
+      <span style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
+        {item.timecodeStart} — {item.timecodeEnd}
+      </span>
+    </div>
+    <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{item.question}</p>
+    <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 8, lineHeight: 1.4 }}>{item.answer}</p>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <span style={baseStyles.tag}>{item.streamTitle}</span>
+      <span style={{ fontSize: 12, color: theme.primary, fontWeight: 600 }}>Смотреть</span>
+    </div>
+  </div>
+);
+
+// =====================================================
+// SCREEN 1: Login
+// =====================================================
+const LoginScreen = ({ onLogin }) => (
+  <div style={{ ...baseStyles.screen, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, paddingBottom: 32, textAlign: "center", background: "linear-gradient(180deg, #fff 0%, #F0F7FF 100%)" }}>
+    {/* Logo */}
+    <div style={{ width: 88, height: 88, borderRadius: 22, background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24, boxShadow: "0 8px 32px rgba(37,99,235,0.3)" }}>
+      <span style={{ color: "#fff", fontSize: 32, fontWeight: 800 }}>M</span>
+    </div>
+    <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 8, color: theme.text }}>MSGA: Интерактив</h1>
+    <p style={{ fontSize: 16, color: theme.textSecondary, marginBottom: 8, maxWidth: 300, lineHeight: 1.5 }}>
+      Задавайте вопросы к прямым эфирам и голосуйте за самые важные
+    </p>
+    <p style={{ fontSize: 14, color: theme.textMuted, marginBottom: 40, maxWidth: 280, lineHeight: 1.5 }}>
+      Система с ИИ найдёт ответы из прошлых эфиров, а лучшие вопросы попадут в ТОП
+    </p>
+
+    <button style={baseStyles.btn("telegram")} onClick={onLogin}>
+      <Icons.Telegram />
+      Войти через Telegram
+    </button>
+
+    <p style={{ fontSize: 12, color: theme.textMuted, marginTop: 24, maxWidth: 260 }}>
+      Нажимая кнопку, вы соглашаетесь с условиями использования платформы
+    </p>
+  </div>
+);
+
+// =====================================================
+// SCREEN 2: Home (Questions List)
+// =====================================================
+const HomeScreen = ({ questions, onVote, onQuestionTap, onNewQuestion, sortBy, onSortChange }) => {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { setTimeout(() => setLoading(false), 800); }, []);
+
+  const stream = MOCK_STREAMS[0];
+  const sorted = [...questions].sort((a, b) => sortBy === "votes" ? (b.votes * b.aging) - (a.votes * a.aging) : 0);
+
+  return (
+    <div style={baseStyles.screen}>
+      {/* Header */}
+      <div style={baseStyles.header}>
+        <div>
+          <h1 style={baseStyles.headerTitle}>MSGA: Интерактив</h1>
+          <p style={baseStyles.headerSub}>{stream.title} — {stream.date}</p>
+        </div>
+        <span style={baseStyles.badge(stream.status === "upcoming" ? theme.primary : theme.success)}>
+          {stream.status === "upcoming" ? "Скоро" : "Завершён"}
+        </span>
+      </div>
+
+      {/* Stream info card */}
+      <div style={{ padding: "12px 16px 0" }}>
+        <div style={{ ...baseStyles.card, background: `linear-gradient(135deg, ${theme.primaryLight}, #EFF6FF)`, border: `1px solid ${theme.primary}20` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <Icons.Sparkles />
+            <span style={{ fontSize: 14, fontWeight: 600, color: theme.primary }}>Ближайший эфир по санкиртане</span>
+          </div>
+          <p style={{ fontSize: 13, color: theme.textSecondary }}>
+            {stream.questionsCount} вопросов собрано. Задайте свой вопрос наставнику!
+          </p>
+        </div>
+      </div>
+
+      {/* Sort tabs */}
+      <div style={{ display: "flex", gap: 8, padding: "4px 16px 8px" }}>
+        {[{ id: "votes", label: "По рейтингу" }, { id: "date", label: "По дате" }].map(s => (
+          <button key={s.id} onClick={() => onSortChange(s.id)} style={{
+            padding: "6px 16px", borderRadius: 20, border: "none", fontSize: 13, fontWeight: 600, cursor: "pointer",
+            background: sortBy === s.id ? theme.primary : "#fff",
+            color: sortBy === s.id ? "#fff" : theme.textSecondary,
+            boxShadow: sortBy === s.id ? "none" : theme.shadow,
+            transition: "all 0.2s",
+          }}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Questions list */}
+      <div style={{ padding: "0 16px" }}>
+        {loading
+          ? [1, 2, 3].map(i => <SkeletonCard key={i} />)
+          : sorted.map(q => <QuestionCard key={q.id} q={q} onVote={onVote} onTap={onQuestionTap} />)
+        }
+      </div>
+
+      {/* FAB */}
+      <button style={baseStyles.fab} onClick={onNewQuestion}>
+        <Icons.Plus />
+      </button>
+    </div>
+  );
+};
+
+// =====================================================
+// SCREEN 3: New Question (with AI Search)
+// =====================================================
+const NewQuestionScreen = ({ onBack, onSubmit, onKnowledgeTap }) => {
+  const [text, setText] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const debounceRef = useRef(null);
+
+  useEffect(() => {
+    if (text.length < 5) { setSuggestions([]); return; }
+    setSearching(true);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setSuggestions(MOCK_KNOWLEDGE.slice(0, 2));
+      setSearching(false);
+    }, 600);
+  }, [text]);
+
+  const handleSubmit = () => {
+    if (!text.trim()) return;
+    setSubmitted(true);
+    setTimeout(() => { onSubmit(text); }, 1200);
+  };
+
+  if (submitted) {
+    return (
+      <div style={{ ...baseStyles.screen, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32 }}>
+        <div className="fade-in" style={{ textAlign: "center" }}>
+          <div style={{ width: 64, height: 64, borderRadius: 32, background: "#D1FAE5", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+            <Icons.Check />
+          </div>
+          <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Вопрос отправлен!</h2>
+          <p style={{ fontSize: 15, color: theme.textSecondary }}>Он появится в списке для голосования</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={baseStyles.screen}>
+      <div style={baseStyles.header}>
+        <button style={{ ...baseStyles.btn("ghost"), padding: 4 }} onClick={onBack}><Icons.ChevronLeft /></button>
+        <h1 style={{ ...baseStyles.headerTitle, flex: 1, textAlign: "center" }}>Новый вопрос</h1>
+        <div style={{ width: 32 }} />
+      </div>
+
+      <div style={{ padding: 16 }}>
+        {/* Input */}
+        <div style={{ position: "relative", marginBottom: 16 }}>
+          <textarea
+            style={{ ...baseStyles.input, minHeight: 120, resize: "vertical", lineHeight: 1.5 }}
+            placeholder="Напишите ваш вопрос..."
+            value={text}
+            onChange={e => setText(e.target.value)}
+          />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+            <span style={{ fontSize: 12, color: text.length > 300 ? theme.danger : theme.textMuted }}>
+              {text.length}/300
+            </span>
+            <button style={{ ...baseStyles.btn("primary"), opacity: text.trim() ? 1 : 0.5 }} onClick={handleSubmit}>
+              <Icons.Send /> Задать вопрос
+            </button>
+          </div>
+        </div>
+
+        {/* AI Suggestions */}
+        {text.length >= 5 && (
+          <div className="fade-in">
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+              <Icons.Sparkles />
+              <span style={{ fontSize: 14, fontWeight: 600, color: theme.primary }}>
+                {searching ? "Ищу в базе знаний..." : "Похожие вопросы из прошлых эфиров"}
+              </span>
+            </div>
+
+            {searching ? (
+              <div style={{ padding: 20, textAlign: "center" }}>
+                <div style={{ ...baseStyles.skeleton, height: 16, width: "80%", margin: "0 auto 8px" }} />
+                <div style={{ ...baseStyles.skeleton, height: 16, width: "60%", margin: "0 auto" }} />
+              </div>
+            ) : suggestions.length > 0 ? (
+              <>
+                {suggestions.map(item => (
+                  <VideoCard key={item.id} item={item} onTap={onKnowledgeTap} />
+                ))}
+                <div style={{ textAlign: "center", marginTop: 8 }}>
+                  <button style={baseStyles.btn("success")} onClick={() => {}}>
+                    <Icons.Check /> Мне помогло!
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================
+// SCREEN 4: Question Detail (with Reformulations)
+// =====================================================
+const QuestionDetailScreen = ({ questionId, questions, onBack, onVote }) => {
+  const q = questions.find(x => x.id === questionId) || questions[0];
+  const [reformulations, setReformulations] = useState(MOCK_REFORMULATIONS);
+  const [showForm, setShowForm] = useState(false);
+  const [newReform, setNewReform] = useState("");
+  const [reported, setReported] = useState(false);
+
+  const handleReformVote = (id) => {
+    setReformulations(prev => prev.map(r => r.id === id ? { ...r, myVote: !r.myVote, votes: r.myVote ? r.votes - 1 : r.votes + 1 } : r));
+  };
+
+  const handleSubmitReform = () => {
+    if (!newReform.trim()) return;
+    setReformulations(prev => [...prev, { id: Date.now(), parentId: q.id, text: newReform, author: "Вы", votes: 1, myVote: true }]);
+    setNewReform("");
+    setShowForm(false);
+  };
+
+  return (
+    <div style={baseStyles.screen}>
+      <div style={baseStyles.header}>
+        <button style={{ ...baseStyles.btn("ghost"), padding: 4 }} onClick={onBack}><Icons.ChevronLeft /></button>
+        <h1 style={{ ...baseStyles.headerTitle, flex: 1, textAlign: "center" }}>Вопрос</h1>
+        <div style={{ width: 32 }} />
+      </div>
+
+      <div style={{ padding: 16 }}>
+        {/* Main question */}
+        <div style={{ ...baseStyles.card, border: `2px solid ${theme.primary}20` }}>
+          <p style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.5, marginBottom: 12 }}>{q.text}</p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 13, color: theme.textSecondary }}>{q.author}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: theme.textMuted }}><Icons.Clock /> {q.createdAt}</span>
+            </div>
+            <button
+              onClick={() => onVote(q.id)}
+              style={{
+                display: "flex", alignItems: "center", gap: 6,
+                border: `1.5px solid ${q.myVote ? theme.primary : theme.border}`,
+                borderRadius: 8, padding: "6px 14px", background: q.myVote ? theme.primaryLight : "#fff",
+                cursor: "pointer", color: q.myVote ? theme.primary : theme.textSecondary,
+              }}
+            >
+              <Icons.ThumbsUp filled={q.myVote} />
+              <span style={{ fontWeight: 700 }}>{q.votes}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Report button */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16, marginTop: -4 }}>
+          <button
+            style={{ ...baseStyles.btn("ghost"), fontSize: 13, color: reported ? theme.danger : theme.textMuted }}
+            onClick={() => setReported(true)}
+          >
+            <Icons.Flag /> {reported ? "Жалоба отправлена" : "Пожаловаться"}
+          </button>
+        </div>
+
+        {/* Reformulations section */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700 }}>Альтернативные формулировки</h3>
+          <span style={baseStyles.badge(theme.primary)}>{reformulations.length}</span>
+        </div>
+
+        {reformulations.map(r => (
+          <div key={r.id} style={{ ...baseStyles.card, padding: 12 }} className="fade-in">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 14, lineHeight: 1.45, marginBottom: 6 }}>{r.text}</p>
+                <span style={{ fontSize: 12, color: theme.textSecondary }}>{r.author}</span>
+              </div>
+              <button
+                onClick={() => handleReformVote(r.id)}
+                style={{
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 1,
+                  border: `1px solid ${r.myVote ? theme.primary : theme.border}`,
+                  borderRadius: 8, padding: "4px 10px", background: r.myVote ? theme.primaryLight : "#fff",
+                  cursor: "pointer", color: r.myVote ? theme.primary : theme.textMuted, fontSize: 13, fontWeight: 700,
+                }}
+              >
+                <Icons.ThumbsUp filled={r.myVote} />
+                {r.votes}
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {/* Add reformulation */}
+        {showForm ? (
+          <div style={baseStyles.card} className="slide-up">
+            <textarea
+              style={{ ...baseStyles.input, minHeight: 80, marginBottom: 8 }}
+              placeholder="Ваша формулировка этого вопроса..."
+              value={newReform}
+              onChange={e => setNewReform(e.target.value)}
+            />
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button style={baseStyles.btn("ghost")} onClick={() => setShowForm(false)}>Отмена</button>
+              <button style={baseStyles.btn("primary")} onClick={handleSubmitReform}>
+                <Icons.Send /> Предложить
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button style={{ ...baseStyles.btn("outline"), width: "100%", marginTop: 4 }} onClick={() => setShowForm(true)}>
+            <Icons.Plus /> Предложить свою формулировку
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================
+// SCREEN 5: Knowledge Base
+// =====================================================
+const KnowledgeScreen = ({ onVideoTap }) => {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const debounceRef = useRef(null);
+
+  useEffect(() => {
+    if (query.length < 3) { setResults([]); setHasSearched(false); return; }
+    setSearching(true);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setResults(MOCK_KNOWLEDGE);
+      setSearching(false);
+      setHasSearched(true);
+    }, 700);
+  }, [query]);
+
+  return (
+    <div style={baseStyles.screen}>
+      <div style={baseStyles.header}>
+        <div style={{ width: "100%" }}>
+          <h1 style={{ ...baseStyles.headerTitle, marginBottom: 8 }}>База знаний</h1>
+          <div style={{ position: "relative" }}>
+            <input
+              style={{ ...baseStyles.input, paddingLeft: 40 }}
+              placeholder="Поиск по прошлым эфирам..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+            <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: theme.textMuted }}>
+              <Icons.Search />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: 16 }}>
+        {/* AI hint */}
+        {!hasSearched && !searching && (
+          <div style={{ ...baseStyles.card, background: `linear-gradient(135deg, ${theme.primaryLight}, #EFF6FF)`, textAlign: "center", padding: 24 }}>
+            <div style={{ marginBottom: 12, color: theme.primary }}><Icons.Sparkles /></div>
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Умный поиск</h3>
+            <p style={{ fontSize: 14, color: theme.textSecondary, lineHeight: 1.5 }}>
+              Начните вводить вопрос — ИИ найдёт похожие ответы из прошлых эфиров, даже если формулировка отличается
+            </p>
+          </div>
+        )}
+
+        {searching && (
+          <div style={{ textAlign: "center", padding: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: theme.primary }}>
+              <Icons.Sparkles />
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Ищу по смыслу...</span>
+            </div>
+            <div style={{ marginTop: 16 }}>
+              {[1, 2].map(i => <SkeletonCard key={i} />)}
+            </div>
+          </div>
+        )}
+
+        {hasSearched && !searching && (
+          <div className="fade-in">
+            <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 12 }}>
+              Найдено {results.length} результатов
+            </p>
+            {results.map(item => (
+              <VideoCard key={item.id} item={item} onTap={onVideoTap} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================
+// SCREEN 6: Profile
+// =====================================================
+const ProfileScreen = () => {
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const myQuestions = [MOCK_QUESTIONS[0], MOCK_QUESTIONS[7], MOCK_QUESTIONS[11]];
+
+  return (
+    <div style={baseStyles.screen}>
+      <div style={baseStyles.header}>
+        <h1 style={baseStyles.headerTitle}>Профиль</h1>
+      </div>
+
+      <div style={{ padding: 16 }}>
+        {/* User info */}
+        <div style={{ ...baseStyles.card, display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 28, background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 700 }}>
+            Н
+          </div>
+          <div>
+            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>Николай</h3>
+            <span style={{ fontSize: 13, color: theme.textSecondary }}>@nikolay_msga</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>
+              <span style={baseStyles.badge(theme.telegram)}>
+                <Icons.Telegram /> Telegram
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact info */}
+        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8, marginTop: 16 }}>Контактные данные</h3>
+        <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 12 }}>Видны только администраторам</p>
+        <div style={baseStyles.card}>
+          <div style={{ marginBottom: 12 }}>
+            <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Телефон</label>
+            <input style={baseStyles.input} placeholder="+7 (999) 123-45-67" value={phone} onChange={e => setPhone(e.target.value)} />
+          </div>
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Email</label>
+            <input style={baseStyles.input} placeholder="email@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+          </div>
+          <button
+            style={{ ...baseStyles.btn(saved ? "success" : "primary"), width: "100%" }}
+            onClick={() => { setSaved(true); setTimeout(() => setSaved(false), 2000); }}
+          >
+            {saved ? <><Icons.Check /> Сохранено</> : "Сохранить"}
+          </button>
+        </div>
+
+        {/* My questions */}
+        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8, marginTop: 16 }}>Мои вопросы</h3>
+        {myQuestions.map(q => (
+          <div key={q.id} style={{ ...baseStyles.card, padding: 12 }}>
+            <p style={{ fontSize: 14, lineHeight: 1.4, marginBottom: 6 }}>{q.text}</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={baseStyles.badge(q.status === "active" ? theme.primary : theme.success)}>
+                {q.status === "active" ? "Активен" : "Отвечен"}
+              </span>
+              <span style={{ fontSize: 12, color: theme.textMuted }}>{q.votes} голосов</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================
+// SCREEN 7: Admin Panel
+// =====================================================
+const AdminScreen = () => {
+  const [activeTab, setActiveTab] = useState("streams");
+  const [questions, setQuestions] = useState(MOCK_QUESTIONS);
+  const [showExport, setShowExport] = useState(false);
+
+  const tabs = [
+    { id: "streams", label: "Эфиры" },
+    { id: "moderation", label: "Модерация" },
+    { id: "knowledge", label: "База знаний" },
+    { id: "logs", label: "Логи" },
+  ];
+
+  return (
+    <div style={baseStyles.screen}>
+      <div style={baseStyles.header}>
+        <div>
+          <h1 style={baseStyles.headerTitle}>Админ-панель</h1>
+          <p style={baseStyles.headerSub}>Управление платформой</p>
+        </div>
+        <span style={baseStyles.badge(theme.danger)}>Admin</span>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 4, padding: "8px 16px", overflowX: "auto" }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
+            padding: "8px 14px", borderRadius: 20, border: "none", fontSize: 13, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
+            background: activeTab === t.id ? theme.primary : "#fff",
+            color: activeTab === t.id ? "#fff" : theme.textSecondary,
+            boxShadow: activeTab === t.id ? "none" : theme.shadow, transition: "all 0.2s",
+          }}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ padding: 16 }}>
+        {/* Streams Tab */}
+        {activeTab === "streams" && (
+          <div className="fade-in">
+            <button style={{ ...baseStyles.btn("primary"), width: "100%", marginBottom: 16 }}>
+              <Icons.Plus /> Создать новый эфир
+            </button>
+            {MOCK_STREAMS.map(s => (
+              <div key={s.id} style={baseStyles.card}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 700 }}>{s.title}</h4>
+                  <span style={baseStyles.badge(s.status === "upcoming" ? theme.primary : theme.success)}>
+                    {s.status === "upcoming" ? "Предстоящий" : "Завершён"}
+                  </span>
+                </div>
+                <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 8 }}>Дата: {s.date}</p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 13, color: theme.textMuted }}>Вопросов: {s.questionsCount}</span>
+                  {s.answeredCount && <span style={{ fontSize: 13, color: theme.success }}>Отвечено: {s.answeredCount}</span>}
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                  {s.status === "upcoming" ? (
+                    <>
+                      <button style={baseStyles.btn("secondary")} onClick={() => setShowExport(!showExport)}>
+                        <Icons.Download /> ТОП-15
+                      </button>
+                      <button style={baseStyles.btn("success")}>
+                        <Icons.Check /> Завершить
+                      </button>
+                    </>
+                  ) : (
+                    <button style={baseStyles.btn("secondary")}>
+                      <Icons.BarChart /> Статистика
+                    </button>
+                  )}
+                </div>
+
+                {/* Export preview */}
+                {showExport && s.status === "upcoming" && (
+                  <div style={{ marginTop: 12, padding: 12, background: theme.bg, borderRadius: 8, border: `1px dashed ${theme.border}` }} className="fade-in">
+                    <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>ТОП-15 вопросов для эфира:</p>
+                    {MOCK_QUESTIONS.slice(0, 5).map((q, i) => (
+                      <div key={q.id} style={{ fontSize: 13, padding: "4px 0", display: "flex", gap: 8 }}>
+                        <span style={{ fontWeight: 700, color: theme.primary, minWidth: 20 }}>{i + 1}.</span>
+                        <span>{q.text}</span>
+                        <span style={{ color: theme.textMuted, marginLeft: "auto", whiteSpace: "nowrap" }}>{q.votes}</span>
+                      </div>
+                    ))}
+                    <p style={{ fontSize: 12, color: theme.textMuted, marginTop: 8 }}>...и ещё 2 вопроса</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Moderation Tab */}
+        {activeTab === "moderation" && (
+          <div className="fade-in">
+            <div style={{ ...baseStyles.card, background: "#FFF7ED", border: `1px solid ${theme.warning}30`, marginBottom: 16 }}>
+              <p style={{ fontSize: 14, fontWeight: 600, color: "#92400E" }}>2 вопроса с жалобами</p>
+              <p style={{ fontSize: 13, color: "#B45309" }}>Требуют проверки модератора</p>
+            </div>
+            {questions.map(q => (
+              <div key={q.id} style={baseStyles.card}>
+                <p style={{ fontSize: 14, lineHeight: 1.4, marginBottom: 8 }}>{q.text}</p>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <span style={{ fontSize: 12, color: theme.textMuted }}>{q.author}</span>
+                    <span style={{ fontSize: 12, color: theme.textMuted }}>{q.votes} гол.</span>
+                    {q.reports > 0 && <span style={baseStyles.badge(theme.danger)}>{q.reports} жалоб</span>}
+                  </div>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button style={{ ...baseStyles.btn("ghost"), padding: 6, color: theme.primary }}><Icons.Edit /></button>
+                    <button style={{ ...baseStyles.btn("ghost"), padding: 6, color: theme.danger }}><Icons.Trash /></button>
+                    <button style={{ ...baseStyles.btn("ghost"), padding: 6, color: theme.success }}><Icons.Check /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Knowledge Base Tab */}
+        {activeTab === "knowledge" && (
+          <div className="fade-in">
+            <div style={baseStyles.card}>
+              <h4 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Добавить в базу знаний</h4>
+              <div style={{ marginBottom: 10 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Ссылка на видео</label>
+                <input style={baseStyles.input} placeholder="https://youtube.com/watch?v=..." />
+              </div>
+              <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Начало</label>
+                  <input style={baseStyles.input} placeholder="12:30" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Конец</label>
+                  <input style={baseStyles.input} placeholder="18:45" />
+                </div>
+              </div>
+              <div style={{ marginBottom: 10 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: theme.textSecondary, display: "block", marginBottom: 4 }}>Текст вопроса/ответа</label>
+                <textarea style={{ ...baseStyles.input, minHeight: 80 }} placeholder="Описание ответа для ИИ-поиска..." />
+              </div>
+              <button style={{ ...baseStyles.btn("primary"), width: "100%" }}>
+                <Icons.Sparkles /> Сохранить и создать эмбеддинг
+              </button>
+            </div>
+
+            <h4 style={{ fontSize: 15, fontWeight: 700, marginTop: 16, marginBottom: 8 }}>Существующие записи ({MOCK_KNOWLEDGE.length})</h4>
+            {MOCK_KNOWLEDGE.map(k => (
+              <div key={k.id} style={{ ...baseStyles.card, padding: 12 }}>
+                <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{k.question}</p>
+                <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>{k.answer}</p>
+                <span style={baseStyles.tag}>{k.streamTitle}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Logs Tab */}
+        {activeTab === "logs" && (
+          <div className="fade-in">
+            <p style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 12 }}>Последние действия модераторов</p>
+            {MOCK_ADMIN_LOGS.map(log => (
+              <div key={log.id} style={{ ...baseStyles.card, padding: 12, display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 18, background: theme.primaryLight, display: "flex", alignItems: "center", justifyContent: "center", color: theme.primary, flexShrink: 0 }}>
+                  <Icons.Shield />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: 14, fontWeight: 500 }}>
+                    <span style={{ fontWeight: 700 }}>{log.admin}</span> — {log.action}
+                  </p>
+                  <p style={{ fontSize: 13, color: theme.textSecondary }}>{log.target}</p>
+                </div>
+                <span style={{ fontSize: 12, color: theme.textMuted, whiteSpace: "nowrap" }}>{log.time}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================
+// MAIN APP
+// =====================================================
+window.__MSGA_App = function App() {
+  const [screen, setScreen] = useState("login");
+  const [activeNav, setActiveNav] = useState("home");
+  const [questions, setQuestions] = useState(MOCK_QUESTIONS);
+  const [selectedQuestion, setSelectedQuestion] = useState(null);
+  const [sortBy, setSortBy] = useState("votes");
+  const isLoggedIn = screen !== "login";
+  const isAdmin = true;
+
+  const handleLogin = () => {
+    setScreen("home");
+    setActiveNav("home");
+  };
+
+  const handleVote = (id) => {
+    setQuestions(prev => prev.map(q =>
+      q.id === id ? { ...q, myVote: !q.myVote, votes: q.myVote ? q.votes - 1 : q.votes + 1 } : q
+    ));
+  };
+
+  const handleNavigate = (nav) => {
+    setActiveNav(nav);
+    setScreen(nav);
+    setSelectedQuestion(null);
+  };
+
+  const handleQuestionTap = (id) => {
+    setSelectedQuestion(id);
+    setScreen("questionDetail");
+  };
+
+  const handleNewQuestion = () => setScreen("newQuestion");
+
+  const handleSubmitQuestion = (text) => {
+    const newQ = {
+      id: Date.now(), text, author: "Николай", votes: 1, myVote: true,
+      reports: 0, reformulations: 0, status: "active", createdAt: "только что", aging: 1.0
+    };
+    setQuestions(prev => [newQ, ...prev]);
+    setTimeout(() => { setScreen("home"); setActiveNav("home"); }, 1500);
+  };
+
+  return (
+    <div style={baseStyles.app}>
+      <StyleSheet />
+
+      {screen === "login" && <LoginScreen onLogin={handleLogin} />}
+
+      {screen === "home" && (
+        <HomeScreen
+          questions={questions} onVote={handleVote} onQuestionTap={handleQuestionTap}
+          onNewQuestion={handleNewQuestion} sortBy={sortBy} onSortChange={setSortBy}
+        />
+      )}
+
+      {screen === "newQuestion" && (
+        <NewQuestionScreen
+          onBack={() => { setScreen("home"); setActiveNav("home"); }}
+          onSubmit={handleSubmitQuestion}
+          onKnowledgeTap={() => setScreen("knowledge")}
+        />
+      )}
+
+      {screen === "questionDetail" && (
+        <QuestionDetailScreen
+          questionId={selectedQuestion} questions={questions}
+          onBack={() => { setScreen("home"); setActiveNav("home"); }}
+          onVote={handleVote}
+        />
+      )}
+
+      {screen === "knowledge" && (
+        <KnowledgeScreen onVideoTap={() => {}} />
+      )}
+
+      {screen === "profile" && <ProfileScreen />}
+
+      {screen === "admin" && <AdminScreen />}
+
+      {/* Bottom Nav (hidden on login, new question, question detail) */}
+      {isLoggedIn && !["newQuestion", "questionDetail"].includes(screen) && (
+        <BottomNav current={activeNav} onNavigate={handleNavigate} isAdmin={isAdmin} />
+      )}
+    </div>
+  );
+}
+
+const App = window.__MSGA_App;
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+  </script>
+</body>
+</html>
